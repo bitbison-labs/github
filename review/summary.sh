@@ -88,6 +88,8 @@ if [ -z "${PR:-}" ]; then
     jq -r 'select((.notes // []) | length > 0)
       | "\n### Notes from the review\n", (.notes[] | "**`\(.package)`**\n\n\(.note)\n")' \
       <<< "${NOTES:-}" 2> /dev/null
+    # Why the reviewer did not finish, when it did not (claude.sh).
+    [ -s "${CLAUDE_DETAILS:-}" ] && printf '\n' && cat "$CLAUDE_DETAILS"
   } >> "$GITHUB_STEP_SUMMARY"
   conclude
   exit
@@ -104,6 +106,7 @@ if [ "$changed" -eq 0 ] && [ -z "$existing" ]; then
   exit 0
 fi
 printf '%s\n' "$summary" >> "$GITHUB_STEP_SUMMARY"
+[ -s "${CLAUDE_DETAILS:-}" ] && { printf '\n'; cat "$CLAUDE_DETAILS"; } >> "$GITHUB_STEP_SUMMARY"
 if [ -n "$existing" ]; then
   gh api -X PATCH "repos/$REPOSITORY/issues/comments/$existing" -f body="$body" > /dev/null ||
     echo "::warning::bitbison: the summary comment could not be updated"

@@ -321,6 +321,16 @@ runs:
           ${{ steps.setup.outputs.args }}
           --allowedTools "${{ steps.setup.outputs.tools }}"
 
+    # Why Claude did not finish, from its run's record: the API's answer and
+    # what the run was, in the log and on the summaries below.
+    - id: diagnose
+      if: always() && (steps.claude.outcome == 'failure' || steps.claude-base.outcome == 'failure')
+      shell: bash
+      env:
+        DIR: ${{ steps.setup.outputs.dir }}
+        EXECUTION: ${{ steps.claude.outputs.execution_file || steps.claude-base.outputs.execution_file }}
+      run: bash "$GITHUB_ACTION_PATH/claude.sh"
+
     - id: summary
       if: always() && steps.prepare.outputs.ok == 'true' && inputs.review == 'dependencies'
       shell: bash
@@ -336,6 +346,7 @@ runs:
         FAIL_ON: ${{ inputs.fail-on }}
         FAIL_ON_UNCOVERED: ${{ inputs.fail-on-uncovered }}
         NOTES: ${{ steps.claude.outputs.structured_output || steps.claude-base.outputs.structured_output }}
+        CLAUDE_DETAILS: ${{ steps.diagnose.outputs.details }}
       run: bash "$GITHUB_ACTION_PATH/summary.sh"
 
     # The build review: the report and the analysis on the job's summary,
@@ -352,6 +363,8 @@ runs:
         REPORT: ${{ steps.prepare.outputs.report }}
         ANALYSIS: ${{ steps.claude.outputs.structured_output || steps.claude-base.outputs.structured_output }}
         CLAUDE: ${{ steps.claude.outcome != 'skipped' && steps.claude.outcome || steps.claude-base.outcome }}
+        CLAUDE_REASON: ${{ steps.diagnose.outputs.reason }}
+        CLAUDE_DETAILS: ${{ steps.diagnose.outputs.details }}
         DIR: ${{ steps.setup.outputs.dir }}
         GH_TOKEN: ${{ inputs.github-token }}
         REPOSITORY: ${{ github.repository }}

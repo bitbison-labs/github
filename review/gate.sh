@@ -25,7 +25,7 @@ else
       case $verdict in
         no_real_risk) passed=true reason="Claude found no real risk in what was flagged" ;;
         real_risk) passed=false reason="Claude found a real risk" ;;
-        *) passed=false reason="Claude gave no decision (${CLAUDE:-not run}), so the flagged build fails" ;;
+        *) passed=false reason="Claude gave no decision (${CLAUDE_REASON:-${CLAUDE:-not run}}), so the flagged build fails" ;;
       esac
       ;;
   esac
@@ -60,6 +60,8 @@ cell() { jq -r "$1 // \"\" | gsub(\"[\\r\\n]+\"; \" \") | gsub(\"\\\\|\"; \"\\\\
     jq -r '.summary // empty' <<< "$ANALYSIS"
     echo
   fi
+  # Why Claude did not finish (claude.sh).
+  [ -s "${CLAUDE_DETAILS:-}" ] && cat "$CLAUDE_DETAILS"
   [ -s "${REPORT:-}" ] && awk '/^### /{ on = ($0 == "### Findings") } on' "$REPORT"
   if [ -n "$verdict" ] && jq -e '(.findings // []) | length > 0' > /dev/null 2>&1 <<< "$ANALYSIS"; then
     printf '%s\n\n' "**Claude's verdict on each open finding**"
