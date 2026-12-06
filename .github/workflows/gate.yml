@@ -104,7 +104,7 @@ jobs:
           persist-credentials: false
           fetch-depth: 2
       - id: review
-        uses: bitbison-labs/github/review@master
+        uses: bitbison-labs/github/review@dbfa7a75455df9eef82a61cee37393972c76d5d6 # v1.0.2
         with:
           review: build
           gate: ${{ inputs.gate }}
